@@ -167,3 +167,5 @@ Registre também a invalidação do Redis após uma alteração, o painel Grafan
 - [Mensagem no chat da sala Banco de Dados](docs/evidencias/chat-mensagem.png)
 
 - [Painel do Grafana com tráfego da API](docs/evidencias/grafana.png)
+
+- [Codex chama a ferramenta consultar_curso pelo MCP](docs/evidencias/mcp-ia.png)
