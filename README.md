@@ -165,3 +165,5 @@ Registre também a invalidação do Redis após uma alteração, o painel Grafan
 - [Validação em clone limpo e coleta do Prometheus](docs/evidencias/validacao-clone.png)
 
 - [Mensagem no chat da sala Banco de Dados](docs/evidencias/chat-mensagem.png)
+
+- [Painel do Grafana com tráfego da API](docs/evidencias/grafana.png)
