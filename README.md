@@ -4,7 +4,7 @@
 
 | Integrante | Nome | RA | GitHub | Contribuição |
 | --- | --- | --- | --- | --- |
-| 1 | PREENCHER | PREENCHER | PREENCHER | PREENCHER |
+| 1 | Guilherme Alvisi | 6325197 | https://github.com/guialvisi | Implementação, testes e documentação do projeto |
 
 Adicione uma linha por integrante. Registre as contribuições reais.
 
