@@ -1,0 +1,275 @@
+services:
+
+  #NODE WEB
+  nodeweb-container:
+    build:
+      context: .
+      dockerfile: docker/node-web/Dockerfile
+    env_file:
+      - .env
+      - .env.docker
+    volumes:
+      - .:/app
+      - nodemodules14-volume:/app/node_modules
+      - profile-images:/app/storage/users
+    depends_on:
+      - postgres-container
+      - rabbitmq-container
+    environment:
+      METRICS_HOST: nodeweb_metrics
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+      RABBITMQ_HOST: rabbitmq_host
+      RABBITMQ_PORT: 5672
+    restart: unless-stopped
+    networks:
+      edge-network:
+        aliases:
+          - nodeweb_host
+      data-network:
+        aliases:
+          - nodeweb_metrics
+
+  #NODE COMMAND
+  nodecommand-container:
+    build:
+      context: .
+      dockerfile: docker/node-command/Dockerfile
+    env_file:
+      - .env
+      - .env.docker
+    volumes:
+      - .:/app
+      - nodemodules14-volume:/app/node_modules
+    depends_on:
+      - postgres-container
+      - rabbitmq-container
+    environment:
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+      RABBITMQ_HOST: rabbitmq_host
+      RABBITMQ_PORT: 5672
+    networks:
+      data-network:
+        aliases:
+            - nodecommand_host
+
+  #NODE WORKER
+  nodeworker-container:
+    command: [--queue=sync-elastic]
+    build:
+      context: .
+      dockerfile: docker/node-worker/Dockerfile
+    env_file:
+      - .env
+      - .env.docker
+    volumes:
+      - .:/app
+      - nodemodules14-volume:/app/node_modules
+    depends_on:
+      - postgres-container
+      - rabbitmq-container
+    environment:
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+      RABBITMQ_HOST: rabbitmq_host
+      RABBITMQ_PORT: 5672
+    networks:
+      data-network:
+        aliases:
+            - nodeworker_host
+
+  nodeworker-chat-container:
+    command: [--queue=save-message]
+    build:
+      context: .
+      dockerfile: docker/node-worker/Dockerfile
+    env_file:
+      - .env
+      - .env.docker
+    volumes:
+      - .:/app
+      - nodemodules14-volume:/app/node_modules
+    depends_on:
+      - postgres-container
+      - rabbitmq-container
+    environment:
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+      RABBITMQ_HOST: rabbitmq_host
+      RABBITMQ_PORT: 5672
+    networks:
+      data-network:
+        aliases:
+            - nodeworker_chat_host
+
+  #NGINX
+  vite-hmr:
+    profiles: [dev]
+    build:
+      context: .
+      dockerfile: docker/vite/Dockerfile
+    command: ["npm", "run", "dev"]
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./resources/js:/app/resources/js:ro
+      - ./resources/login.html:/app/resources/login.html:ro
+      - ./resources/profile.html:/app/resources/profile.html:ro
+      - ./resources/users.html:/app/resources/users.html:ro
+      - ./resources/photo.html:/app/resources/photo.html:ro
+      - ./resources/addresses.html:/app/resources/addresses.html:ro
+      - ./resources/courses.html:/app/resources/courses.html:ro
+      - ./resources/enrollments.html:/app/resources/enrollments.html:ro
+      - ./resources/search.html:/app/resources/search.html:ro
+      - ./resources/chat.html:/app/resources/chat.html:ro
+    networks:
+      - edge-network
+
+  vite-build:
+    build:
+      context: .
+      dockerfile: docker/vite/Dockerfile
+    network_mode: none
+    volumes:
+      - public-volume:/app/public
+
+  nodewebsocket-container:
+    build:
+      context: .
+      dockerfile: docker/node-websocket/Dockerfile
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+      RABBITMQ_HOST: rabbitmq_host
+      RABBITMQ_PORT: 5672
+    depends_on:
+      - postgres-container
+      - rabbitmq-container
+    networks:
+      - edge-network
+      - data-network
+
+  nginx-container:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - public-volume:/var/www/public:ro
+    depends_on:
+      nodewebsocket-container:
+        condition: service_started
+      nodeweb-container:
+        condition: service_started
+      vite-build:
+        condition: service_completed_successfully
+    networks:
+      - edge-network
+
+  #POSTGRES
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-volume:/prometheus
+    networks:
+      - data-network
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Preencha GRAFANA_ADMIN_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:3002:3000"
+    volumes:
+      - grafana-volume:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - edge-network
+      - data-network
+
+  redis-container:
+    image: redis:7.4.12-alpine
+    networks:
+      - data-network
+
+  nodemcp:
+    build:
+      context: .
+      dockerfile: docker/node-mcp/Dockerfile
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres_host
+      POSTGRES_PORT: 5432
+    ports:
+      - "127.0.0.1:3003:3003"
+    depends_on:
+      - postgres-container
+      - elasticsearch-container
+    networks:
+      - edge-network
+      - data-network
+
+  elasticsearch-container:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.11
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch-volume:/usr/share/elasticsearch/data
+    networks:
+      - data-network
+
+  postgres-container:
+    image: postgres:18
+    restart: unless-stopped
+    env_file:
+      - ./.env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: America/Sao_Paulo
+    volumes:
+      - postgres14-volume:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      data-network:
+        aliases:
+          - postgres_host
+
+  rabbitmq-container:
+    image: rabbitmq:3.13.1-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbbitmq14-volume:/var/lib/rabbitmq
+    networks:
+      data-network:
+        aliases:
+          - rabbitmq_host
+
+networks:
+  edge-network:
+  data-network:
+    internal: true
+
+volumes:
+  prometheus-volume:
+  grafana-volume:
+  elasticsearch-volume:
+  public-volume:
+  profile-images:
+  postgres14-volume:
+  nodemodules14-volume:
+  rabbbitmq14-volume:
