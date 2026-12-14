@@ -1,0 +1,8 @@
+Presença: {"roomId":2,"users":[{"id":1,"name":"Alice Souza"},{"id":2,"name":"Bruno Lima"}]}
+Digitação recebida por Bruno: {"roomId":2,"user":{"id":1,"name":"Alice Souza"}}
+Mensagem recebida por Bruno: {"id":"46a1391d-1823-42a4-a92f-156b7b27bb72","roomId":2,"userId":1,"authorName":"Alice Souza","text":"Evidência da Prova 2 1797288755895","createdAt":"2026-12-14T22:52:35.900Z"}
+UUID: 46a1391d-1823-42a4-a92f-156b7b27bb72
+Carla, sem matrícula no curso 2: {"ok":false,"error":"Você não está matriculado neste curso"}
+Job executado: SaveMessageJob
+Job executado: SaveMessageJob
+46a1391d-1823-42a4-a92f-156b7b27bb72|2|Evidência da Prova 2 1797288755895

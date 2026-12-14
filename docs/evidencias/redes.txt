@@ -1,0 +1,11 @@
+prova2-check-sdm1pe_edge-network interna=false prova2-check-sdm1pe-nodemcp-1 prova2-check-sdm1pe-nodewebsocket-container-1 prova2-check-sdm1pe-nodeweb-container-1 prova2-check-sdm1pe-nginx-container-1 prova2-check-sdm1pe-grafana-1
+prova2-check-sdm1pe_data-network interna=true prova2-check-sdm1pe-nodemcp-1 prova2-check-sdm1pe-nodeworker-container-1 prova2-check-sdm1pe-redis-container-1 prova2-check-sdm1pe-rabbitmq-container-1 prova2-check-sdm1pe-prometheus-1 prova2-check-sdm1pe-postgres-container-1 prova2-check-sdm1pe-nodewebsocket-container-1 prova2-check-sdm1pe-nodeworker-chat-container-1 prova2-check-sdm1pe-nodeweb-container-1 prova2-check-sdm1pe-elasticsearch-container-1 prova2-check-sdm1pe-grafana-1
+Host → 127.0.0.1:5432: conexão indisponível
+Host → 127.0.0.1:9200: conexão indisponível
+Host → 127.0.0.1:6379: conexão indisponível
+Host → 127.0.0.1:5672: conexão indisponível
+nc: bad address 'postgres_host'
+Nginx → Postgres: bloqueado
+Node HTTP → Postgres: conectado
+up{instance="nodeweb_metrics:9464", job="faculdade-api"} => 1 @[1797288733.001]
+GET /api/metrics via Nginx: HTTP 404

@@ -155,17 +155,18 @@ Para a evidência com IA, conecte o cliente ao MCP local e pergunte “Qual é o
 | Redis | Usuários e cursos retornaram MISS e depois HIT |
 | Prometheus | O alvo faculdade-api retornou up = 1. O endpoint público /api/metrics retornou 404 |
 
-Registre também a invalidação do Redis após uma alteração, o painel Grafana com tráfego, os testes de isolamento entre as redes, a presença e digitação em duas janelas e a escolha da Tool pelo cliente de IA.
+### Evidências publicadas
+
+- [Validação em clone limpo, invalidação do Redis e coleta do Prometheus](docs/evidencias/validacao-clone.png)
+- [Testes de isolamento das redes e acesso interno ao Postgres](docs/evidencias/redes.txt)
+- [Tela do chat em funcionamento](docs/evidencias/chat-mensagem.png)
+- [Teste do chat com dois clientes, presença, digitação, recusa de acesso e persistência no Postgres](docs/evidencias/chat-integracao.txt)
+- [Painel do Grafana com tráfego da API](docs/evidencias/grafana.png)
+- [Série completa de taxa de acerto do cache consultada pela API do Grafana](docs/evidencias/grafana-cache.json)
+- [Chamadas diretas a tools/list e às três Tools](docs/evidencias/mcp-chamadas.txt)
+- [Codex escolhe e chama consultar_curso via MCP](docs/evidencias/mcp-ia.png)
 
 ## Diagramas
 
 - [Modelo de dados](docs/modelo.md)
 - [Arquitetura e fluxo de mensagens](docs/arquitetura.md)
-
-- [Validação em clone limpo e coleta do Prometheus](docs/evidencias/validacao-clone.png)
-
-- [Mensagem no chat da sala Banco de Dados](docs/evidencias/chat-mensagem.png)
-
-- [Painel do Grafana com tráfego da API](docs/evidencias/grafana.png)
-
-- [Codex chama a ferramenta consultar_curso pelo MCP](docs/evidencias/mcp-ia.png)

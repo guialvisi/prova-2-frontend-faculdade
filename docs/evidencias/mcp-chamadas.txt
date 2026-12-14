@@ -1,0 +1,4 @@
+tools/list: buscar_usuarios, consultar_curso, listar_cursos
+tools/call listar_cursos {"limite":2} [{"type":"text","text":"[{\"id\":1,\"name\":\"Infraestrutura\",\"professor\":\"Alexandre\"},{\"id\":2,\"name\":\"Banco de Dados\",\"professor\":\"Gustavo\"}]"}]
+tools/call consultar_curso {"id":1} [{"type":"text","text":"{\"id\":1,\"name\":\"Infraestrutura\",\"professor\":\"Alexandre\"}"}]
+tools/call buscar_usuarios {"nome":"Alce"} [{"type":"text","text":"[{\"id\":1,\"name\":\"Alice Souza\"}]"}]
