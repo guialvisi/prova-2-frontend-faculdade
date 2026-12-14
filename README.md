@@ -161,3 +161,5 @@ Registre também a invalidação do Redis após uma alteração, o painel Grafan
 
 - [Modelo de dados](docs/modelo.md)
 - [Arquitetura e fluxo de mensagens](docs/arquitetura.md)
+
+- [Validação em clone limpo e coleta do Prometheus](docs/evidencias/validacao-clone.png)
