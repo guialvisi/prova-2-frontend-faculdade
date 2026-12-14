@@ -42,7 +42,6 @@ docker compose exec -T postgres-container sh -c '
 docker compose run --rm nodecommand-container migrate
 docker compose run --rm nodecommand-container seed
 
-docker compose exec -T rabbitmq-container rabbitmq-diagnostics -q await_startup
 
 docker compose exec -T nodeweb-container node --input-type=module -e '
 const url = "http://elasticsearch-container:9200/_cluster/health";
