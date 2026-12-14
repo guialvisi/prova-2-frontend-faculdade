@@ -41,33 +41,26 @@ await rabbit.connect()
 
 console.log(`Worker iniciado. Aguardando mensagens na fila: ${queue}`)
 
-await rabbit.consume(queue, async (msg) => {
-    if (!msg) {
-        return
-    }
-
-    let payload = null
-    let jobName = null
-
+await rabbit.consume(queue, async (message, channel) => {
     try {
-        const content = msg.content.toString()
-        const data = JSON.parse(content)
-        jobName = data.job
-        payload = data.payload
-    } catch (error) {
-        console.error('Falha ao ler mensagem:', error)
-        return
-    }
+        const { job, payload } = JSON.parse(message.content.toString())
+        if (typeof job !== 'string' || !Object.hasOwn(jobs, job)) {
+            console.error('Job desconhecido:', job)
+            channel.nack(message, false, false)
+            return
+        }
 
-    if (!jobName || !jobs[jobName]) {
-        console.error(`Job não encontrado: ${jobName}`)
-        return
-    }
-
-    try {
-        await jobs[jobName](payload)
-        console.log(`Job executado: ${jobName}`)
+        try {
+            await jobs[job](payload)
+            channel.ack(message)
+            console.log(`Job executado: ${job}`)
+        } catch (error) {
+            const isRetrying = !message.fields.redelivered
+            console.error(`Falha no Job ${job}, reenfileirar: ${isRetrying}`, error)
+            channel.nack(message, false, isRetrying)
+        }
     } catch (error) {
-        console.error(`Erro ao executar job ${jobName}:`, error)
+        console.error('Mensagem inválida:', error)
+        channel.nack(message, false, false)
     }
-})
+}, { noAck: false, manualAck: true })

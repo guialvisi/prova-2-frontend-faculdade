@@ -74,6 +74,7 @@ export default (() => {
 
     const consume = async (queue, onMessage, options = { noAck: false }) => {
         const ch = await assertQueue(queue);
+        const { manualAck, ...consumerOptions } = options;
         return ch.consume(queue, async (msg) => {
             if (!msg) {
                 return;
@@ -81,10 +82,10 @@ export default (() => {
 
             await onMessage(msg, ch);
 
-            if (!options.noAck) {
+            if (!consumerOptions.noAck && !manualAck) {
                 ch.ack(msg);
             }
-        }, options);
+        }, consumerOptions);
     };
 
     const close = async () => {

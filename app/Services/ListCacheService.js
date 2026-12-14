@@ -13,11 +13,34 @@ export function startListCache() {
 }
 
 const versionKey = (resource) => `list-version:${resource}`
+const pageKeys = (resource, version) => `list-keys:${resource}:${version}`
+
+const invalidateScript = `
+    local version = redis.call('GET', KEYS[1]) or '0'
+    redis.call('INCR', KEYS[1])
+    local group = ARGV[1] .. version
+    for _, key in ipairs(redis.call('SMEMBERS', group)) do
+        redis.call('UNLINK', key)
+    end
+    redis.call('UNLINK', group)
+    return 1
+`
+
+const saveScript = `
+    local version = redis.call('GET', KEYS[1]) or '0'
+    if version ~= ARGV[1] then return 0 end
+    redis.call('SET', KEYS[2], ARGV[2], 'EX', 60)
+    redis.call('SADD', KEYS[3], KEYS[2])
+    redis.call('EXPIRE', KEYS[3], 60)
+    return 1
+`
 
 export async function invalidateList(resource) {
     if (!redis.isReady) return
     try {
-        await redis.incr(versionKey(resource))
+        await redis.eval(invalidateScript, {
+            keys: [versionKey(resource)], arguments: [`list-keys:${resource}:`],
+        })
     } catch (error) {
         console.error('Invalidação Redis:', error.message)
     }
@@ -25,9 +48,10 @@ export async function invalidateList(resource) {
 
 export async function readCachedList(resource, page, limit, load) {
     let key
+    let version
     if (redis.isReady) {
         try {
-            const version = await redis.get(versionKey(resource)) ?? '0'
+            version = await redis.get(versionKey(resource)) ?? '0'
             key = `list:${resource}:${version}:${page}:${limit}`
             const cached = await redis.get(key)
             if (cached !== null) return { cache: 'HIT', data: JSON.parse(cached) }
@@ -37,9 +61,12 @@ export async function readCachedList(resource, page, limit, load) {
     }
 
     const data = await load()
-    if (key && redis.isReady) {
+    if (key && version !== undefined && redis.isReady) {
         try {
-            await redis.set(key, JSON.stringify(data), { EX: 60 })
+            await redis.eval(saveScript, {
+                keys: [versionKey(resource), key, pageKeys(resource, version)],
+                arguments: [version, JSON.stringify(data)],
+            })
         } catch (error) {
             console.error('Gravação Redis:', error.message)
         }

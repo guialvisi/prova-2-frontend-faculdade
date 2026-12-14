@@ -14,7 +14,7 @@ O sistema reúne usuários, seus endereços, um catálogo de cursos e matrícula
 
 ## Como rodar do zero
 
-Pré-requisitos: Git, Docker com Compose v2 e Python 3 para gerar os segredos locais.
+Pré-requisitos: Git, Docker com Compose v2 e Python 3 para gerar os segredos locais. Os testes de rede no host também usam `nc`.
 
 Clone o repositório público do grupo e entre na raiz. Em um ambiente novo, crie o `.env` com o comando abaixo. O arquivo fica fora do Git.
 
@@ -59,8 +59,6 @@ for (let attempt = 0; attempt < 45; attempt++) {
 throw new Error("Elasticsearch não ficou pronto");
 '
 
-docker compose up -d nodeworker-container nodeworker-chat-container nodewebsocket-container
-docker compose restart nginx-container
 docker compose run --rm nodecommand-container reindex
 docker compose logs --tail=25 nodeworker-container nodeworker-chat-container
 ```
@@ -147,12 +145,18 @@ try {
 
 Para a evidência com IA, conecte o cliente ao MCP local e pergunte “Qual é o professor do curso de ID 1?”. Registre a chamada efetiva a `consultar_curso` e a resposta.
 
-### Evidências a anexar
+### Resultados já observados no ambiente de desenvolvimento
 
-- Logs dos dois workers e o mesmo ID de mensagem no cliente e no Postgres.
-- Duas sessões no chat mostrando presença, digitação e entrega.
-- Saída de `tools/list` e `tools/call` e chamada realizada pela IA.
-- Resultados dos testes de rede, invalidação de cache e painel do Grafana com tráfego.
+| Verificação | Resultado |
+| --- | --- |
+| Vite | O build no Docker passou pelo TypeScript e gerou as nove entradas HTML |
+| Indexação | Cadastro, edição e exclusão apareceram na busca sem executar reindex |
+| Chat | Alice e Bruno conectaram na sala 2. Bruno recebeu a mensagem e o mesmo UUID apareceu no Postgres. O worker registrou SaveMessageJob |
+| MCP | tools/list retornou as três Tools. As três chamadas responderam e buscar_usuarios encontrou Alice para Alce |
+| Redis | Usuários e cursos retornaram MISS e depois HIT |
+| Prometheus | O alvo faculdade-api retornou up = 1. O endpoint público /api/metrics retornou 404 |
+
+Registre também a invalidação do Redis após uma alteração, o painel Grafana com tráfego, os testes de isolamento entre as redes, a presença e digitação em duas janelas e a escolha da Tool pelo cliente de IA.
 
 ## Diagramas
 

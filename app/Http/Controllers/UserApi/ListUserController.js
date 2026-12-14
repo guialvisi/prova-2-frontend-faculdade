@@ -1,4 +1,4 @@
-import UserModel from '../../../Models/UserModel.js'
+import { listUsersPage } from '../../../Services/ProfileService.js'
 import { readCachedList } from '../../../Services/ListCacheService.js'
 
 export default async function ListUserController(request, response, next) {
@@ -16,12 +16,7 @@ export default async function ListUserController(request, response, next) {
 
     try {
         const result = await readCachedList('users', page, limit, async () => {
-            const { rows, count } = await UserModel.findAndCountAll({
-                attributes: ['id', 'name', 'email', 'picture'],
-                order: [['id', 'ASC']],
-                limit,
-                offset,
-            })
+            const { rows, count } = await listUsersPage(offset, limit)
             return {
                 page,
                 limit,

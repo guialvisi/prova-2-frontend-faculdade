@@ -1,9 +1,8 @@
-import UserModel from "../../../Models/UserModel.js";
-import bcrypt from "bcrypt";
+import { registerUser } from '../../../Services/ProfileService.js';
 
 export default async function CreateUserController(request, response) {
     try {
-        const { name, email, password } = request.body;
+        const { name, email, password } = request.body ?? {};
 
         const error = [];
 
@@ -23,21 +22,14 @@ export default async function CreateUserController(request, response) {
             return response.status(400).json({ error: error });
         }
 
-        // Criptografa a senha com bcrypt (salt rounds: 10)
-        const hashedPassword = await bcrypt.hash(password, 10);
+        if (![name, email, password].every((value) => typeof value === 'string' && value.trim())
+            || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+            || Buffer.byteLength(password) > 72) {
+            return response.status(400).json({ error: 'Informe nome, e-mail válido e senha de até 72 bytes' });
+        }
 
-        const user = await UserModel.create({
-            name: name,
-            email: email,
-            password: hashedPassword
-        });
-
-        return response.status(201).json({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            picture: user.picture,
-        });
+        const user = await registerUser({ name: name.trim(), email: email.trim(), password });
+        return response.status(201).json(user);
     } catch (error) {
         console.error(error);
 

@@ -1,25 +1,12 @@
-import CourseModel from "../../../Models/CourseModel.js";
+import { deleteCourse } from '../../../Services/CourseCatalogService.js'
 
-export default async function DeleteCourseController(request, response) {
+export default async function DeleteCourseController(request, response, next) {
     try {
-        const { id } = request.params;
-
-        const course = await CourseModel.findByPk(id);
-
-        if (!course) {
-            return response.status(404).json({
-                error: "Course not found"
-            });
+        if (!await deleteCourse(request.params.id)) {
+            return response.status(404).json({ error: 'Curso não encontrado' })
         }
-
-        await course.destroy();
-
-        return response.status(204).send();
+        return response.sendStatus(204)
     } catch (error) {
-        console.error(error);
-
-        return response.status(500).json({
-            error: "Internal server error"
-        });
+        return next(error)
     }
 }

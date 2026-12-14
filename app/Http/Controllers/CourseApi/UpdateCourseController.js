@@ -1,4 +1,4 @@
-import CourseModel from "../../../Models/CourseModel.js";
+import { updateCourse } from '../../../Services/CourseCatalogService.js';
 
 export default async function UpdateCourseController(request, response) {
     try {
@@ -11,18 +11,13 @@ export default async function UpdateCourseController(request, response) {
             });
         }
 
-        const course = await CourseModel.findByPk(id);
+        const course = await updateCourse(id, { name, professor });
 
         if (!course) {
             return response.status(404).json({
                 error: "Course not found"
             });
         }
-
-        course.name = name;
-        course.professor = professor;
-
-        await course.save();
 
         return response.json(course);
     } catch (error) {

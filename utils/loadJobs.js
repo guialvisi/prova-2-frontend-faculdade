@@ -21,14 +21,15 @@ export default async function loadJobs(jobsPath) {
         if (jobModule.default) {
             if (typeof jobModule.default === 'function') {
                 jobHandler = jobModule.default
-            } else if (typeof jobModule.default === 'object' && typeof jobModule.default.handle === 'function') {
+            }
+            if (typeof jobModule.default === 'object' && typeof jobModule.default.handle === 'function') {
                 jobName = jobModule.default.name || fileName
                 jobHandler = jobModule.default.handle
             }
         }
 
         if (!jobHandler) {
-            const jobDefinition = Object.values(jobModule).find(value => typeof value === 'object' && typeof value.handle === 'function')
+            const jobDefinition = Object.values(jobModule).find(value => value !== null && typeof value === 'object' && typeof value.handle === 'function')
 
             if (jobDefinition) {
                 jobName = jobDefinition.name || fileName

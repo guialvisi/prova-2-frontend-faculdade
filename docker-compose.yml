@@ -13,8 +13,10 @@ services:
       - nodemodules14-volume:/app/node_modules
       - profile-images:/app/storage/users
     depends_on:
-      - postgres-container
-      - rabbitmq-container
+      postgres-container:
+        condition: service_healthy
+      rabbitmq-container:
+        condition: service_healthy
     environment:
       METRICS_HOST: nodeweb_metrics
       POSTGRES_HOST: postgres_host
@@ -32,6 +34,7 @@ services:
 
   #NODE COMMAND
   nodecommand-container:
+    profiles: [tools]
     build:
       context: .
       dockerfile: docker/node-command/Dockerfile
@@ -42,8 +45,10 @@ services:
       - .:/app
       - nodemodules14-volume:/app/node_modules
     depends_on:
-      - postgres-container
-      - rabbitmq-container
+      postgres-container:
+        condition: service_healthy
+      rabbitmq-container:
+        condition: service_healthy
     environment:
       POSTGRES_HOST: postgres_host
       POSTGRES_PORT: 5432
@@ -56,6 +61,7 @@ services:
 
   #NODE WORKER
   nodeworker-container:
+    restart: unless-stopped
     command: [--queue=sync-elastic]
     build:
       context: .
@@ -67,8 +73,10 @@ services:
       - .:/app
       - nodemodules14-volume:/app/node_modules
     depends_on:
-      - postgres-container
-      - rabbitmq-container
+      postgres-container:
+        condition: service_healthy
+      rabbitmq-container:
+        condition: service_healthy
     environment:
       POSTGRES_HOST: postgres_host
       POSTGRES_PORT: 5432
@@ -80,6 +88,7 @@ services:
             - nodeworker_host
 
   nodeworker-chat-container:
+    restart: unless-stopped
     command: [--queue=save-message]
     build:
       context: .
@@ -91,8 +100,10 @@ services:
       - .:/app
       - nodemodules14-volume:/app/node_modules
     depends_on:
-      - postgres-container
-      - rabbitmq-container
+      postgres-container:
+        condition: service_healthy
+      rabbitmq-container:
+        condition: service_healthy
     environment:
       POSTGRES_HOST: postgres_host
       POSTGRES_PORT: 5432
@@ -111,7 +122,7 @@ services:
       dockerfile: docker/vite/Dockerfile
     command: ["npm", "run", "dev"]
     ports:
-      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:${HMR_HOST_PORT:-5173}:5173"
     volumes:
       - ./resources/js:/app/resources/js:ro
       - ./resources/login.html:/app/resources/login.html:ro
@@ -135,6 +146,7 @@ services:
       - public-volume:/app/public
 
   nodewebsocket-container:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: docker/node-websocket/Dockerfile
@@ -146,8 +158,10 @@ services:
       RABBITMQ_HOST: rabbitmq_host
       RABBITMQ_PORT: 5672
     depends_on:
-      - postgres-container
-      - rabbitmq-container
+      postgres-container:
+        condition: service_healthy
+      rabbitmq-container:
+        condition: service_healthy
     networks:
       - edge-network
       - data-network
@@ -157,7 +171,7 @@ services:
       context: .
       dockerfile: docker/nginx/Dockerfile
     ports:
-      - "127.0.0.1:8081:80"
+      - "127.0.0.1:${NGINX_HOST_PORT:-8081}:80"
     volumes:
       - public-volume:/var/www/public:ro
     depends_on:
@@ -184,7 +198,7 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Preencha GRAFANA_ADMIN_PASSWORD no .env}
     ports:
-      - "127.0.0.1:3002:3000"
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3002}:3000"
     volumes:
       - grafana-volume:/var/lib/grafana
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
@@ -210,7 +224,7 @@ services:
       POSTGRES_HOST: postgres_host
       POSTGRES_PORT: 5432
     ports:
-      - "127.0.0.1:3003:3003"
+      - "127.0.0.1:${MCP_HOST_PORT:-3003}:3003"
     depends_on:
       - postgres-container
       - elasticsearch-container
@@ -231,6 +245,11 @@ services:
 
   postgres-container:
     image: postgres:18
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
     env_file:
       - ./.env
@@ -249,6 +268,11 @@ services:
 
   rabbitmq-container:
     image: rabbitmq:3.13.1-management-alpine
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}

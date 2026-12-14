@@ -1,10 +1,8 @@
-import UserModel from '../../Models/UserModel.js'
+import { getProfile } from '../../Services/ProfileService.js'
 
 export default async function GetMeController(request, response, next) {
     try {
-        const user = await UserModel.findByPk(request.userId, {
-            attributes: ['id', 'name', 'email', 'picture'],
-        })
+        const user = await getProfile(request.userId)
         if (!user) {
             return response.status(404).json({ error: 'Usuário não encontrado' })
         }

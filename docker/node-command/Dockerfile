@@ -9,7 +9,7 @@ COPY package*.json ./
 COPY _command.js ./
 
 # Instala dependências + nodemon para "ouvir" as mudanças
-RUN npm install -g nodemon && npm install
+RUN npm install -g nodemon && npm ci
 
 # Expõe a porta usada pelo Express (ajuste conforme necessário)
 # Foi comentado pois foi exposto no docker compose

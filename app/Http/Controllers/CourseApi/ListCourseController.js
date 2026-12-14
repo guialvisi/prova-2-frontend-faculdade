@@ -1,5 +1,4 @@
-import UserModel from '../../../Models/UserModel.js'
-import CourseModel from '../../../Models/CourseModel.js'
+import { listCoursesPage } from '../../../Services/CourseCatalogService.js'
 import { readCachedList } from '../../../Services/ListCacheService.js'
 
 export default async function ListCourseController(request, response, next) {
@@ -17,14 +16,7 @@ export default async function ListCourseController(request, response, next) {
 
     try {
         const result = await readCachedList('courses', page, limit, async () => {
-            const { rows, count } = await CourseModel.findAndCountAll({
-                attributes: ['id', 'name', 'professor'],
-        include: [{ model: UserModel, as: 'users', attributes: ['id', 'name'] }],
-        distinct: true,
-                order: [['id', 'ASC']],
-                limit,
-                offset,
-            })
+            const { rows, count } = await listCoursesPage(offset, limit)
             return {
                 page,
                 limit,

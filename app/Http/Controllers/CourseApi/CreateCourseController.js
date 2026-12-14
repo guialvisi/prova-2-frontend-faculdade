@@ -1,4 +1,4 @@
-import CourseModel from "../../../Models/CourseModel.js";
+import { createCourse } from '../../../Services/CourseCatalogService.js';
 
 export default async function CreateCourseController(request, response) {
     try {
@@ -17,7 +17,7 @@ export default async function CreateCourseController(request, response) {
             return response.status(400).json({ error });
         }
 
-        const course = await CourseModel.create({
+        const course = await createCourse({
             name: name,
             professor: professor
         });

@@ -51,9 +51,9 @@ export default {
 
                 if (!success) {
                     totalFailed++
-                } else {
-                    totalPassed++
+                    continue
                 }
+                totalPassed++
             } catch (error) {
                 console.error(`Erro ao executar ${file}:`)
                 console.error(error.message)
